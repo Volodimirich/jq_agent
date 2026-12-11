@@ -223,7 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Private inputs, normalized snapshots, local query results and run logs.
-/data/
+/data/*
+!/data/.gitkeep
 /private/
 /artifacts/
 /outputs/
