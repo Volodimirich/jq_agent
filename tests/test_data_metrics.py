@@ -128,7 +128,7 @@ class SourceMetricTests(unittest.TestCase):
                 self.assertCountEqual([(r["instrument_id"], r["price"], r["lot_size"]) for r in found],
                                       [(r["instrument_id"], r["price"], r["lot_size"]) for r in expected])
 
-    def test_twenty_reference_questions_on_local_snapshot(self):
+    def test_reference_selections_have_values_on_local_snapshot(self):
         from jq_agent.control20 import run
 
         as_of = self.reader.market_metadata["as_of"]

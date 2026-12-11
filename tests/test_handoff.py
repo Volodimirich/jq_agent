@@ -129,6 +129,24 @@ class HandoffTest(unittest.TestCase):
         for key in ("portfolio", "capital_changes", "market_card"):
             self.assertEqual(prior["selections"][key]["records"], [])
 
+    def test_replay_checks_which_rows_were_read(self):
+        from jq_agent.control20 import BASKET, replay, run
+        from jq_agent.reader import PortfolioReader
+
+        self.convert()
+        reader = PortfolioReader(self.result)
+        report = run(reader, "2030-01-31")
+        portfolio = report["selections"]["portfolio"]["pages"][0]
+        for case in BASKET["questions"]:
+            trace = {"id": case["id"], "question": case["question"], "calls": [{"query": portfolio}]}
+            self.result.with_name(f"q{case['id']:02d}.json").write_text(json.dumps(trace))
+        replay(reader, report, self.result.parent)
+        statuses = {case["id"]: case["replay"]["status"] for case in report["questions"]}
+        self.assertEqual(statuses[1], "FULL")
+        self.assertEqual(statuses[3], "MISSED")
+        self.assertEqual(statuses[5], "REFERENCE_INCOMPLETE")
+        self.assertGreater(len(report["questions"][2]["replay"]["gaps"]), 0)
+
     def test_invalid_conversion_preserves_previous_snapshot(self):
         self.convert()
         previous = self.result.read_bytes()

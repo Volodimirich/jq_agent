@@ -48,11 +48,56 @@ def run(reader, as_of):
     return {"as_of": as_of, "questions": cases, "selections": selections}
 
 
+def replay(reader, report, directory):
+    """Replay only the pages actually requested, then compare their rows to the reference."""
+    for case in report["questions"]:
+        trace = json.loads((directory / f"q{case['id']:02d}.json").read_text(encoding="utf-8-sig"))
+        if (trace["id"], trace["question"]) != (case["id"], case["question"]):
+            raise ValueError(f"Trace does not match question {case['id']}")
+        seen = set()
+        for call in trace["calls"]:
+            query = call["query"]
+            page = reader.query(query)
+            seen.update((query["dataset"], item["pointer"]) for item in page["records"])
+
+        gaps = []
+        matched = 0
+        for name in case["reads"]:
+            selection = report["selections"][name]
+            dataset = BASKET["selections"][name]["dataset"]
+            missing = []
+            for item in selection["records"]:
+                if (dataset, item["pointer"]) in seen:
+                    matched += 1
+                else:
+                    missing.append(item["pointer"])
+            if missing:
+                gaps.append({"selection": name, "missing_pointers": missing})
+
+        if case["missing_selections"]:
+            status = "REFERENCE_INCOMPLETE"
+        elif not gaps:
+            status = "FULL"
+        elif matched:
+            status = "PARTIAL"
+        else:
+            status = "MISSED"
+        case["replay"] = {"status": status, "calls": len(trace["calls"]),
+                          "matched_rows": matched, "gaps": gaps}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
+    parser.add_argument("--replay", type=Path, help="Directory with q01.json ... q20.json model traces")
     args = parser.parse_args()
-    report = run(PortfolioReader(args.snapshot), args.as_of.isoformat())
+    reader = PortfolioReader(args.snapshot)
+    report = run(reader, args.as_of.isoformat())
+    if args.replay:
+        replay(reader, report, args.replay)
+    report["mode"] = "replay" if args.replay else "reference"
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    raise SystemExit(int(any(case["missing_selections"] for case in report["questions"])))
+    incomplete = any(case["missing_selections"] or
+                     (args.replay and case["replay"]["status"] != "FULL") for case in report["questions"])
+    raise SystemExit(int(incomplete))
