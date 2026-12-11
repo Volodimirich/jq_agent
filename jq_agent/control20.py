@@ -63,15 +63,20 @@ def covered_by_products(reader, dataset, total, seen):
     return sum(Decimal(item["row"]["value"]) for item in products) == Decimal(total["value"])
 
 
-def replay_case(reader, report, case, trace_path):
+def replay_pages(reader, case, trace_path):
     trace = json.loads(trace_path.read_text(encoding="utf-8-sig"))
     if (trace["id"], trace["question"]) != (case["id"], case["question"]):
         raise ValueError(f"Trace does not match question {case['id']}")
-    seen = set()
     for call in trace["calls"]:
-        query = call["query"]
-        page = reader.query(query)
-        seen.update((query["dataset"], item["pointer"]) for item in page["records"])
+        yield reader.query(call["query"])
+
+
+def replay_case(reader, report, case, trace_path):
+    seen = set()
+    calls = 0
+    for page in replay_pages(reader, case, trace_path):
+        calls += 1
+        seen.update((page["query"]["dataset"], item["pointer"]) for item in page["records"])
 
     gaps = []
     matched = 0
@@ -99,7 +104,7 @@ def replay_case(reader, report, case, trace_path):
     else:
         status = "MISSED"
     return {
-        "status": status, "calls": len(trace["calls"]), "matched_rows": matched,
+        "status": status, "calls": calls, "matched_rows": matched,
         "equivalent_selections": equivalent, "gaps": gaps,
     }
 

@@ -56,12 +56,13 @@ class SourceMetricTests(unittest.TestCase):
         self.assertTrue(result, f"Missing reference table {section} / {column}")
         return result
 
-    def select(self, dataset, **filters):
+    def select(self, dataset, *, bounds=(), page_size=50, **filters):
         where = [{"path": key.replace("__", "."), "op": "eq", "value": value} for key, value in filters.items()]
+        where.extend({"path": path, "op": op, "value": val} for path, op, val in bounds)
         rows = []
         offset = 0
         while offset is not None:
-            page = self.reader.query({"dataset": dataset, "where": where, "offset": offset, "limit": 50})
+            page = self.reader.query({"dataset": dataset, "where": where, "offset": offset, "limit": page_size})
             rows.extend(rec["row"] for rec in page["records"])
             offset = page["next_offset"]
         return rows
@@ -145,3 +146,87 @@ class SourceMetricTests(unittest.TestCase):
                             self.assertIsNotNone(row["price"])
                         else:
                             self.assertNotIn(row["value"], (None, "", "—", "Нет оценки"))
+
+    def test_return_june_through_august(self):
+        """Какие месячные доходности были в июне, июле и августе?"""
+        year = self.market["as_of"][:4]
+        start, end = f"{year}-06-01", f"{year}-08-31"
+        expected = [(r["Дата конца периода"], number(r["TWR, %"])) for r in self.source("D3.1", "TWR, %")
+                    if start <= r["Дата конца периода"] <= end]
+        self.assertEqual(len(expected), 3)
+        rows = self.select("D3", field="twr", entity__scope="portfolio", period="month",
+                           bounds=[("start", "ge", start), ("end", "le", end)], page_size=2)
+        self.assertCountEqual([(r["end"], Decimal(r["value"])) for r in rows], expected)
+
+    def test_same_ticker_on_different_accounts(self):
+        """Сколько бумаг одного тикера находится на каждом счёте?"""
+        entries = self.source("D2", "Количество (как в источнике)")
+        groups = {}
+        for r in entries:
+            if r["Код"] not in ("—", "") and r["Количество (как в источнике)"] not in ("—", ""):
+                groups.setdefault(r["Код"], []).append(r)
+        shared = {code: rs for code, rs in groups.items() if len({r["ID продукта"] for r in rs}) > 1}
+        self.assertTrue(shared, "В исходнике нужен тикер, представленный на нескольких счетах")
+        for code, positions in shared.items():
+            for account in {r["ID продукта"] for r in positions}:
+                with self.subTest(ticker=code, account=account):
+                    expected = [(r["ID позиции"], r["Количество (как в источнике)"]) for r in positions
+                                if r["ID продукта"] == account]
+                    found = self.select("D2", field="quantity", entity__code=code, entity__account=account)
+                    self.assertCountEqual([(r["entity"]["position_id"], r["value"]) for r in found], expected)
+
+    def test_native_amount_and_ruble_value(self):
+        """Каковы остаток валютного продукта и его рублёвая оценка?"""
+        products = [r for r in self.source("D1", "Сумма в валюте") if r["Валюта продукта"] != "RUB"]
+        self.assertTrue(products)
+        for product in products:
+            for field, column, currency in [("amount", "Сумма в валюте", product["Валюта продукта"]),
+                                            ("cost", "Сумма RUB на Т‑0", "RUB")]:
+                with self.subTest(product=product["ID"], field=field):
+                    found, = self.select("D1", field=field, entity__scope="product", entity__id=product["ID"])
+                    self.assertEqual((Decimal(found["value"]), found["currency"]), (number(product[column]), currency))
+
+    def test_incomplete_product_history(self):
+        """Можно ли считать частичный денежный результат доходом за весь период?"""
+        items = [r for r in self.source("D3.4", "Доход YTD, ₽") if r["Доход YTD, ₽"].startswith("Неполный ряд:")]
+        self.assertTrue(items)
+        for item in items:
+            with self.subTest(product=item["ID"]):
+                filters = dict(entity__scope="product", entity__id=item["ID"], period="ytd")
+                self.assertEqual(self.select("D3", field="result", **filters), [])
+                self.assertEqual(self.select("D3", field="twr", **filters), [])
+                partial, = self.select("D3", field="partial_income_rub", **filters)
+                observed, = self.select("D3", field="return_coverage_months", **filters)
+                expected, = self.select("D3", field="return_expected_months", **filters)
+                self.assertEqual(Decimal(partial["value"]), number(item["Доход YTD, ₽"].split(":")[1]))
+                self.assertEqual((observed["value"], expected["value"]), tuple(item["Месяцев доходности / 9"].split("/")))
+                self.assertTrue(partial["limitations"])
+
+    def test_benchmark_last_partial_month(self):
+        """Чему равно изменение ориентиров за последний неполный месяц?"""
+        as_of = self.market["as_of"]
+        source = self.source("D7", "Бенчмарк")
+        label, = [name for name in source[0] if name.startswith("Сен (")]
+        expected = [(r["Код"], number(r[label])) for r in source if r[label] != "—"]
+        rows = self.select("D7", field="monthly_change_pct", period="month", end=as_of)
+        self.assertCountEqual([(r["entity"]["code"], Decimal(r["value"])) for r in rows], expected)
+
+    def test_target_and_forecast(self):
+        """Какие значения относятся к цели клиента и к прогнозу портфеля?"""
+        source = self.source("D8", "Значение")
+        for field in ("target_return_pct", "forecast_return_pct"):
+            expected, = [r for r in source if f"`{field}`" in r["Поле"]]
+            found, = self.select("D8", field=field, entity__scope="portfolio", as_of=self.market["as_of"])
+            self.assertEqual((Decimal(found["value"]), found["unit"]), (number(expected["Значение"]), "percent"))
+
+    def test_market_instrument_absent_from_holdings(self):
+        """Есть ли позиция у клиента, если бумага присутствует только в D9?"""
+        positions = self.source("D2", "ID позиции")
+        held = {r[key] for r in positions for key in ("Код", "ISIN")}
+        outside = [r for r in self.market["instruments"] if r["ticker"] not in held]
+        self.assertTrue(outside)
+        for instrument in outside:
+            ticker = instrument["ticker"]
+            with self.subTest(ticker=ticker):
+                self.assertEqual(self.select("D2", field="current_value", entity__code=ticker), [])
+                self.assertIn(instrument, self.select("D9", ticker=ticker))
