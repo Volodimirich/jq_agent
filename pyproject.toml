@@ -1,0 +1,9 @@
+[project]
+name = "jq-agent"
+version = "0.1.0"
+description = "Local JSON portfolio converter and jq data access"
+requires-python = ">=3.12"
+dependencies = ["jsonschema[format]>=4.18,<5", "pydantic>=2.12,<3"]
+
+[tool.uv]
+package = false

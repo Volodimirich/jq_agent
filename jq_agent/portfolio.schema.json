@@ -1,0 +1,675 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Портфель D1–D8 и синтетическая витрина D9",
+  "type": "object",
+  "properties": {
+    "D1": {
+      "title": "Портфель и продукты до продукта/счёта",
+      "description": "Срез Т‑0. cost — рублёвая стоимость; amount — сумма в валюте продукта. Балансы включают дочерние позиции. Карты и пенсионные продукты включены в общий баланс.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "amount",
+                  "child_positions",
+                  "cost",
+                  "currency",
+                  "included_in_returns",
+                  "included_in_total",
+                  "name",
+                  "product_type"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "amount": "Сумма",
+        "child_positions": "child_positions",
+        "cost": "Стоимость",
+        "currency": "Валюта",
+        "included_in_returns": "included_in_returns",
+        "included_in_total": "included_in_total",
+        "name": "Название",
+        "product_type": "Тип продукта"
+      }
+    },
+    "D2": {
+      "title": "Позиции: инструменты и эмитенты",
+      "description": "Позиции Т‑0 с привязкой к счёту и стабильному position_id; нулевые позиции сохранены.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "account_amount_rub",
+                  "current_value",
+                  "instrument",
+                  "positions_minus_account_rub",
+                  "positions_total_rub",
+                  "quantity",
+                  "score_status"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "account_amount_rub": "account_amount_rub",
+        "current_value": "Текущая стоимость",
+        "instrument": "Инструмент",
+        "positions_minus_account_rub": "positions_minus_account_rub",
+        "positions_total_rub": "positions_total_rub",
+        "quantity": "Количество",
+        "score_status": "score_status"
+      }
+    },
+    "D3": {
+      "title": "Доходность и результат по портфелю, классу активов, продуктам, инструментам",
+      "description": "Помесячная история и готовые итоги по периодам. Сентябрь заканчивается 20.09. Готовый ytd и месяцы — разные записи. Исторические H‑позиции отсутствуют в Т‑0.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "capital_change",
+                  "contributions",
+                  "flow_coverage_months",
+                  "historical_balance_rub",
+                  "instrument_aliases",
+                  "partial_income_rub",
+                  "payments",
+                  "period",
+                  "result",
+                  "return_coverage_months",
+                  "return_expected_months",
+                  "revaluation",
+                  "twr",
+                  "withdrawals"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "capital_change": "Изменение стоимости за месяц (delta.amount источника); состав потоков требует сверки",
+        "contributions": "Пополнения",
+        "flow_coverage_months": "flow_coverage_months",
+        "historical_balance_rub": "historical_balance_rub",
+        "instrument_aliases": "instrument_aliases",
+        "partial_income_rub": "partial_income_rub",
+        "payments": "Выплаты",
+        "period": "Период",
+        "result": "Результат ₽",
+        "return_coverage_months": "return_coverage_months",
+        "return_expected_months": "return_expected_months",
+        "revaluation": "Переоценка при наличии",
+        "twr": "TWR, доходность %",
+        "withdrawals": "Снятия"
+      }
+    },
+    "D4": {
+      "title": "Инвестпрофиль клиента",
+      "description": "Оценки скоринга условно относятся к Т‑0 на тестовом стенде. Срок действия профиля не подтверждён.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "portfolio_risk",
+                  "risk_alignment",
+                  "risk_alignment_implication",
+                  "risk_alignment_label",
+                  "risk_profile"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "portfolio_risk": "portfolio_risk",
+        "risk_alignment": "risk_alignment",
+        "risk_alignment_implication": "risk_alignment_implication",
+        "risk_alignment_label": "risk_alignment_label",
+        "risk_profile": "Риск-профиль клиента"
+      }
+    },
+    "D5": {
+      "title": "Готовые оценки скоринга клиента/портфеля",
+      "description": "Оценки скоринга условно относятся к Т‑0 на тестовом стенде. group_share_pct и concentration — доли от scored_base_rub, а не от общего портфеля. Разрез группы записан в entity.section.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "concentration",
+                  "concentration_threshold_pct",
+                  "diversification",
+                  "group_amount_rub",
+                  "group_scored_positions",
+                  "group_share_pct",
+                  "group_threshold_status",
+                  "liquidity",
+                  "risk",
+                  "scored_base_rub",
+                  "scored_positions"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "concentration": "Доля группы от базы оценённых позиций, %",
+        "concentration_threshold_pct": "Ориентир для разреза концентрации, %",
+        "diversification": "Диверсификация",
+        "group_amount_rub": "group_amount_rub",
+        "group_scored_positions": "group_scored_positions",
+        "group_share_pct": "Доля группы от базы оценённых позиций, %",
+        "group_threshold_status": "group_threshold_status",
+        "liquidity": "Ликвидность",
+        "risk": "Риск",
+        "scored_base_rub": "База оценённых позиций для долей, ₽",
+        "scored_positions": "scored_positions"
+      }
+    },
+    "D6": {
+      "title": "Классификация инструментов клиента",
+      "description": "Оценки скоринга условно относятся к Т‑0 на тестовом стенде. amount_rub — стоимость Т‑0, не сумма вывода. Оценка ликвидности есть только для строк со статусом «Скоринг». Явно отмеченные деньги на брокерских счетах записаны отдельно в entity.is_free_broker_cash.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "amount_rub",
+                  "asset_class_classification",
+                  "currency_classification",
+                  "instrument",
+                  "issuer_classification",
+                  "liquidity",
+                  "risk",
+                  "score_status"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "amount_rub": "Рублёвая стоимость позиции Т‑0",
+        "asset_class_classification": "asset_class_classification",
+        "currency_classification": "currency_classification",
+        "instrument": "Инструмент",
+        "issuer_classification": "issuer_classification",
+        "liquidity": "Характеристика ликвидности",
+        "risk": "Характеристика риска",
+        "score_status": "score_status"
+      }
+    },
+    "D7": {
+      "title": "Бенчмаркинг",
+      "description": "Бенчмарки, курс и инфляция различаются по смыслу. Месячные и YTD значения разделены.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "market_benchmarks",
+                  "monthly_change_pct",
+                  "ytd_change_pct"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "market_benchmarks": "Пять рыночных бенчмарков",
+        "monthly_change_pct": "monthly_change_pct",
+        "ytd_change_pct": "ytd_change_pct"
+      }
+    },
+    "D8": {
+      "title": "Прогнозная доходность",
+      "description": "Годовой прогноз и целевая доходность отделены от исторического TWR. Прогноз не гарантия.",
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "properties": {
+              "field": {
+                "enum": [
+                  "forecast_return_pct",
+                  "target_return_pct"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "x-field-descriptions": {
+        "forecast_return_pct": "Годовой прогноз доходности, %",
+        "target_return_pct": "Целевой ориентир доходности, %"
+      }
+    },
+    "D9": {
+      "$ref": "#/$defs/market",
+      "description": "read_portfolio применяет where к одной записи instruments[]. Поле строки указывается напрямую: path=\"ticker\", пример значения \"SBER\". Дата, горизонт и определения витрины передаются в source.",
+      "x-query-row": {
+        "$ref": "#/$defs/instrument"
+      }
+    }
+  },
+  "required": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "adapter_version": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "field": {
+          "type": "string",
+          "description": "Ключ показателя из x-field-descriptions выбранного набора."
+        },
+        "value": {
+          "type": "string",
+          "description": "Исходное нормализованное значение. Decimal хранится строкой, без округления."
+        },
+        "value_type": {
+          "enum": [
+            "decimal",
+            "text"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity": {
+          "$ref": "#/$defs/entity"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "period": {
+          "enum": [
+            "month",
+            "ytd",
+            null
+          ],
+          "description": "null — срез, month — месяц, ytd — накопленный период."
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "end": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_pointer": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "transform": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "rate_basis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "filename",
+        "source_sha256",
+        "adapter_version",
+        "retrieved_at",
+        "field",
+        "value",
+        "value_type",
+        "unit",
+        "currency",
+        "entity",
+        "as_of",
+        "period",
+        "start",
+        "end",
+        "method",
+        "source_pointer",
+        "limitations",
+        "transform"
+      ],
+      "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "description": "Код объекта в данном разрезе. У биржевого инструмента может содержать тикер."
+        },
+        "name": {
+          "type": "string"
+        },
+        "position_id": {
+          "type": "string"
+        },
+        "isin": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "share_denominator": {
+          "type": "string"
+        },
+        "asset_class": {
+          "type": "string"
+        },
+        "original_source": {
+          "type": "string"
+        },
+        "product_id": {
+          "type": "string",
+          "description": "Идентификатор продукта, к которому источник привязал эту запись."
+        },
+        "threshold_status": {
+          "type": "string"
+        },
+        "scored_positions": {
+          "type": "string"
+        },
+        "benchmark_metric_type": {
+          "type": "string"
+        },
+        "product_type": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "account": {
+          "type": "string"
+        },
+        "score_status": {
+          "type": "string"
+        },
+        "membership_pointer": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "child_positions": {
+          "type": "integer"
+        },
+        "is_cash_account": {
+          "type": "boolean"
+        },
+        "is_free_broker_cash": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scope",
+        "id",
+        "code",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "instrument": {
+      "type": "object",
+      "properties": {
+        "instrument_id": {
+          "type": "string"
+        },
+        "ticker": {
+          "type": "string"
+        },
+        "instrument": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "asset_class": {
+          "type": "string"
+        },
+        "sector": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "risk": {
+          "type": "string"
+        },
+        "liquidity": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lot_cost": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lot_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_return_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "maturity_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "instrument_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lot_size_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "instrument_id",
+        "ticker",
+        "instrument",
+        "issuer",
+        "asset_class",
+        "sector",
+        "currency",
+        "risk",
+        "liquidity",
+        "price",
+        "lot_cost",
+        "lot_size",
+        "expected_return_pct",
+        "maturity_date"
+      ],
+      "additionalProperties": false
+    },
+    "market": {
+      "type": "object",
+      "properties": {
+        "dataset_id": {
+          "const": "D9"
+        },
+        "dataset_name": {
+          "type": "string"
+        },
+        "source_type": {
+          "const": "synthetic"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "forecast_horizon_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_return_definition": {
+          "type": "string"
+        },
+        "integration_note": {
+          "type": "string"
+        },
+        "price_definition": {
+          "type": "string"
+        },
+        "lot_size_definition": {
+          "type": "string"
+        },
+        "instruments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/instrument"
+          }
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_name",
+        "source_type",
+        "as_of",
+        "forecast_horizon_months",
+        "expected_return_definition",
+        "integration_note",
+        "price_definition",
+        "lot_size_definition",
+        "instruments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "description": "D1–D8 содержат строки наблюдений. Каждая строка описывает один показатель объекта за период или на дату. D9 — отдельный синтетический справочник инструментов."
+}

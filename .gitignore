@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private inputs, normalized snapshots, local query results and run logs.
+/data/
+/private/
+/artifacts/
+/outputs/
+portfolio.md
+d9_equities.json
+portfolio.json
+snapshot.json
+.env.*
