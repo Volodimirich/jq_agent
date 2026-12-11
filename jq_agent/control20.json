@@ -1,0 +1,432 @@
+{
+  "questions": [
+    {
+      "id": 1,
+      "question": "Какая общая сумма моего портфеля?",
+      "reads": [
+        "portfolio"
+      ]
+    },
+    {
+      "id": 2,
+      "question": "Какая доходность моего портфеля?",
+      "reads": [
+        "return"
+      ]
+    },
+    {
+      "id": 3,
+      "question": "Сколько я заработал или потерял с начала года?",
+      "reads": [
+        "result"
+      ]
+    },
+    {
+      "id": 4,
+      "question": "Сколько денег у меня в пенсионных программах?",
+      "reads": [
+        "pensions"
+      ]
+    },
+    {
+      "id": 5,
+      "question": "Сколько у меня акций Сбера?",
+      "reads": [
+        "quantity"
+      ]
+    },
+    {
+      "id": 6,
+      "question": "Почему мой портфель убыточный?",
+      "reads": [
+        "result",
+        "segment_result",
+        "product_result",
+        "product_revaluation",
+        "product_payments"
+      ]
+    },
+    {
+      "id": 7,
+      "question": "Почему мой капитал уменьшился?",
+      "reads": [
+        "capital_changes",
+        "paid_in",
+        "paid_out",
+        "result"
+      ]
+    },
+    {
+      "id": 8,
+      "question": "Почему инвестиции принесли убыток, а накопления — доход?",
+      "reads": [
+        "segment_result",
+        "segment_revaluation",
+        "segment_payments"
+      ]
+    },
+    {
+      "id": 9,
+      "question": "Почему мой портфель убыточный, хотя в нём мало рискованных активов?",
+      "reads": [
+        "risk",
+        "low_risk_share",
+        "return",
+        "segment_result",
+        "segment_revaluation",
+        "segment_payments"
+      ]
+    },
+    {
+      "id": 10,
+      "question": "Насколько рискованный у меня портфель?",
+      "reads": [
+        "risk"
+      ]
+    },
+    {
+      "id": 11,
+      "question": "Соответствует ли мой портфель риск-профилю?",
+      "reads": [
+        "risk",
+        "profile",
+        "alignment",
+        "low_risk_share"
+      ]
+    },
+    {
+      "id": 12,
+      "question": "Не слишком ли много у меня денег в пенсионных программах?",
+      "reads": [
+        "pensions",
+        "portfolio"
+      ]
+    },
+    {
+      "id": 13,
+      "question": "Достаточно ли диверсифицирован мой портфель?",
+      "reads": [
+        "diversification",
+        "equity_share",
+        "rub_share",
+        "scored_base"
+      ]
+    },
+    {
+      "id": 14,
+      "question": "Стоит ли мне продавать акции Сбера?",
+      "reads": [
+        "quantity",
+        "position",
+        "instrument_risk",
+        "issuer_share",
+        "scored_base"
+      ]
+    },
+    {
+      "id": 15,
+      "question": "Какие активы лучше продать, если мне нужны 200 тысяч рублей?",
+      "reads": [
+        "cash_accounts",
+        "available_positions",
+        "liquidity"
+      ]
+    },
+    {
+      "id": 16,
+      "question": "Что будет с портфелем, если я продам все акции Сбера?",
+      "reads": [
+        "quantity",
+        "position",
+        "equities",
+        "scored_base"
+      ]
+    },
+    {
+      "id": 17,
+      "question": "Как изменится доля акций, если я продам половину акций Сбера?",
+      "reads": [
+        "quantity",
+        "position",
+        "equities",
+        "scored_base"
+      ]
+    },
+    {
+      "id": 18,
+      "question": "Что будет с риском портфеля, если я куплю ещё акций Сбера на 100 тысяч рублей?",
+      "reads": [
+        "position",
+        "instrument_risk",
+        "market_card",
+        "risk",
+        "profile",
+        "scored_base"
+      ]
+    },
+    {
+      "id": 19,
+      "question": "Хватит ли мне доступных средств на ремонт за 2 млн рублей через полгода?",
+      "reads": [
+        "cash_accounts",
+        "available_positions",
+        "liquidity"
+      ]
+    },
+    {
+      "id": 20,
+      "question": "Сколько мне нужно дополнительно накопить, чтобы через полгода было 2 млн рублей?",
+      "reads": [
+        "cash_accounts",
+        "available_positions",
+        "liquidity"
+      ]
+    }
+  ],
+  "selections": {
+    "portfolio": {
+      "dataset": "D1",
+      "filters": {
+        "field": "cost",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "pensions": {
+      "dataset": "D1",
+      "filters": {
+        "field": "cost",
+        "entity.scope": "product_type",
+        "entity.code": "pensions"
+      }
+    },
+    "quantity": {
+      "dataset": "D2",
+      "filters": {
+        "field": "quantity",
+        "entity.scope": "instrument",
+        "entity.code": "SBER"
+      }
+    },
+    "position": {
+      "dataset": "D2",
+      "filters": {
+        "field": "current_value",
+        "entity.scope": "instrument",
+        "entity.code": "SBER"
+      }
+    },
+    "return": {
+      "dataset": "D3",
+      "filters": {
+        "field": "twr",
+        "entity.scope": "portfolio",
+        "entity.code": "total",
+        "period": "ytd"
+      }
+    },
+    "result": {
+      "dataset": "D3",
+      "filters": {
+        "field": "result",
+        "entity.scope": "portfolio",
+        "entity.code": "total",
+        "period": "ytd"
+      }
+    },
+    "paid_in": {
+      "dataset": "D3",
+      "filters": {
+        "field": "contributions",
+        "entity.scope": "portfolio",
+        "entity.code": "total",
+        "period": "ytd"
+      }
+    },
+    "paid_out": {
+      "dataset": "D3",
+      "filters": {
+        "field": "withdrawals",
+        "entity.scope": "portfolio",
+        "entity.code": "total",
+        "period": "ytd"
+      }
+    },
+    "capital_changes": {
+      "dataset": "D3",
+      "filters": {
+        "field": "capital_change",
+        "entity.scope": "portfolio",
+        "entity.code": "total",
+        "period": "month"
+      }
+    },
+    "risk": {
+      "dataset": "D4",
+      "filters": {
+        "field": "portfolio_risk",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "profile": {
+      "dataset": "D4",
+      "filters": {
+        "field": "risk_profile",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "alignment": {
+      "dataset": "D4",
+      "filters": {
+        "field": "risk_alignment",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "low_risk_share": {
+      "dataset": "D5",
+      "filters": {
+        "field": "group_share_pct",
+        "entity.scope": "portfolio",
+        "entity.code": "risk/Минимальный риск"
+      }
+    },
+    "equities": {
+      "dataset": "D5",
+      "filters": {
+        "field": "group_amount_rub",
+        "entity.scope": "portfolio",
+        "entity.code": "asset_class/Акции"
+      }
+    },
+    "equity_share": {
+      "dataset": "D5",
+      "filters": {
+        "field": "group_share_pct",
+        "entity.scope": "portfolio",
+        "entity.code": "asset_class/Акции"
+      }
+    },
+    "issuer_share": {
+      "dataset": "D5",
+      "filters": {
+        "field": "group_share_pct",
+        "entity.scope": "portfolio",
+        "entity.code": "issuer/Сбербанк России"
+      }
+    },
+    "rub_share": {
+      "dataset": "D5",
+      "filters": {
+        "field": "group_share_pct",
+        "entity.scope": "portfolio",
+        "entity.code": "currency/Российский рубль"
+      }
+    },
+    "scored_base": {
+      "dataset": "D5",
+      "filters": {
+        "field": "scored_base_rub",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "diversification": {
+      "dataset": "D5",
+      "filters": {
+        "field": "diversification",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "liquidity": {
+      "dataset": "D5",
+      "filters": {
+        "field": "liquidity",
+        "entity.scope": "portfolio",
+        "entity.code": "total"
+      }
+    },
+    "instrument_risk": {
+      "dataset": "D6",
+      "filters": {
+        "field": "risk",
+        "entity.scope": "instrument",
+        "entity.code": "SBER"
+      }
+    },
+    "cash_accounts": {
+      "dataset": "D6",
+      "filters": {
+        "field": "amount_rub",
+        "entity.scope": "instrument",
+        "entity.is_cash_account": true,
+        "entity.score_status": "Скоринг"
+      }
+    },
+    "available_positions": {
+      "dataset": "D6",
+      "filters": {
+        "field": "amount_rub",
+        "entity.scope": "instrument",
+        "entity.score_status": "Скоринг"
+      }
+    },
+    "segment_result": {
+      "dataset": "D3",
+      "filters": {
+        "field": "result",
+        "entity.scope": "product_type",
+        "period": "ytd"
+      }
+    },
+    "segment_revaluation": {
+      "dataset": "D3",
+      "filters": {
+        "field": "revaluation",
+        "entity.scope": "product_type",
+        "period": "ytd"
+      }
+    },
+    "segment_payments": {
+      "dataset": "D3",
+      "filters": {
+        "field": "payments",
+        "entity.scope": "product_type",
+        "period": "ytd"
+      }
+    },
+    "product_result": {
+      "dataset": "D3",
+      "filters": {
+        "field": "result",
+        "entity.scope": "product",
+        "period": "ytd"
+      }
+    },
+    "product_revaluation": {
+      "dataset": "D3",
+      "filters": {
+        "field": "revaluation",
+        "entity.scope": "product",
+        "period": "ytd"
+      }
+    },
+    "product_payments": {
+      "dataset": "D3",
+      "filters": {
+        "field": "payments",
+        "entity.scope": "product",
+        "period": "ytd"
+      }
+    },
+    "market_card": {
+      "dataset": "D9",
+      "filters": {
+        "ticker": "SBER"
+      }
+    }
+  }
+}

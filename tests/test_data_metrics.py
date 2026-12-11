@@ -127,3 +127,21 @@ class SourceMetricTests(unittest.TestCase):
                 found = self.select("D9", ticker=ticker)
                 self.assertCountEqual([(r["instrument_id"], r["price"], r["lot_size"]) for r in found],
                                       [(r["instrument_id"], r["price"], r["lot_size"]) for r in expected])
+
+    def test_twenty_reference_questions_on_local_snapshot(self):
+        from jq_agent.control20 import run
+
+        as_of = self.reader.market_metadata["as_of"]
+        report = run(self.reader, as_of)
+        for case in report["questions"]:
+            with self.subTest(question=case["id"]):
+                self.assertEqual(case["missing_selections"], [])
+                for name in case["reads"]:
+                    selection = report["selections"][name]
+                    for item in selection["records"]:
+                        row = item["row"]
+                        self.assertTrue(item["pointer"])
+                        if selection["pages"][0]["dataset"] == "D9":
+                            self.assertIsNotNone(row["price"])
+                        else:
+                            self.assertNotIn(row["value"], (None, "", "—", "Нет оценки"))

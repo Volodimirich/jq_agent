@@ -115,6 +115,20 @@ class HandoffTest(unittest.TestCase):
         query["where"][0]["value"] = "2030-02-01"
         self.assertEqual(json.loads(self.cli("query", self.result, json.dumps(query)).stdout)["total_matches"], 0)
 
+    def test_control_basket_reports_missing_sber_and_filters_date(self):
+        from jq_agent.control20 import run
+        from jq_agent.reader import PortfolioReader
+
+        self.convert()
+        report = run(PortfolioReader(self.result), "2030-01-31")
+        self.assertEqual([q["id"] for q in report["questions"]], list(range(1, 21)))
+        self.assertEqual(report["questions"][0]["missing_selections"], [])
+        self.assertEqual(report["questions"][4]["missing_selections"], ["quantity"])
+        self.assertEqual(report["selections"]["portfolio"]["records"][0]["row"]["value"], "42.50")
+        prior = run(PortfolioReader(self.result), "2030-01-30")
+        for key in ("portfolio", "capital_changes", "market_card"):
+            self.assertEqual(prior["selections"][key]["records"], [])
+
     def test_invalid_conversion_preserves_previous_snapshot(self):
         self.convert()
         previous = self.result.read_bytes()
