@@ -3,6 +3,7 @@
 import argparse
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from .reader import PAGE_SIZE, PortfolioReader
@@ -48,42 +49,66 @@ def run(reader, as_of):
     return {"as_of": as_of, "questions": cases, "selections": selections}
 
 
+def covered_by_products(reader, dataset, total, seen):
+    """Accept a D1 group cost when every product cost was read and reconciles."""
+    if dataset != "D1" or total["field"] != "cost" or total["entity"]["scope"] != "product_type":
+        return False
+    definition = {"dataset": dataset, "filters": {
+        "field": "cost", "entity.scope": "product", "entity.product_type": total["entity"]["code"],
+    }}
+    products = read_selection(reader, definition, total["as_of"])["records"]
+    if not products or any((dataset, item["pointer"]) not in seen or
+                           item["row"]["currency"] != total["currency"] for item in products):
+        return False
+    return sum(Decimal(item["row"]["value"]) for item in products) == Decimal(total["value"])
+
+
+def replay_case(reader, report, case, trace_path):
+    trace = json.loads(trace_path.read_text(encoding="utf-8-sig"))
+    if (trace["id"], trace["question"]) != (case["id"], case["question"]):
+        raise ValueError(f"Trace does not match question {case['id']}")
+    seen = set()
+    for call in trace["calls"]:
+        query = call["query"]
+        page = reader.query(query)
+        seen.update((query["dataset"], item["pointer"]) for item in page["records"])
+
+    gaps = []
+    matched = 0
+    equivalent = []
+    for name in case["reads"]:
+        selection = report["selections"][name]
+        dataset = BASKET["selections"][name]["dataset"]
+        missing = []
+        for item in selection["records"]:
+            if (dataset, item["pointer"]) in seen:
+                matched += 1
+            elif covered_by_products(reader, dataset, item["row"], seen):
+                equivalent.append(name)
+            else:
+                missing.append(item["pointer"])
+        if missing:
+            gaps.append({"selection": name, "missing_pointers": missing})
+
+    if case["missing_selections"]:
+        status = "REFERENCE_INCOMPLETE"
+    elif not gaps:
+        status = "FULL"
+    elif matched or equivalent:
+        status = "PARTIAL"
+    else:
+        status = "MISSED"
+    return {
+        "status": status, "calls": len(trace["calls"]), "matched_rows": matched,
+        "equivalent_selections": equivalent, "gaps": gaps,
+    }
+
+
 def replay(reader, report, directory):
-    """Replay only the pages actually requested, then compare their rows to the reference."""
+    """Replay only the pages that were actually requested."""
     for case in report["questions"]:
-        trace = json.loads((directory / f"q{case['id']:02d}.json").read_text(encoding="utf-8-sig"))
-        if (trace["id"], trace["question"]) != (case["id"], case["question"]):
-            raise ValueError(f"Trace does not match question {case['id']}")
-        seen = set()
-        for call in trace["calls"]:
-            query = call["query"]
-            page = reader.query(query)
-            seen.update((query["dataset"], item["pointer"]) for item in page["records"])
-
-        gaps = []
-        matched = 0
-        for name in case["reads"]:
-            selection = report["selections"][name]
-            dataset = BASKET["selections"][name]["dataset"]
-            missing = []
-            for item in selection["records"]:
-                if (dataset, item["pointer"]) in seen:
-                    matched += 1
-                else:
-                    missing.append(item["pointer"])
-            if missing:
-                gaps.append({"selection": name, "missing_pointers": missing})
-
-        if case["missing_selections"]:
-            status = "REFERENCE_INCOMPLETE"
-        elif not gaps:
-            status = "FULL"
-        elif matched:
-            status = "PARTIAL"
-        else:
-            status = "MISSED"
-        case["replay"] = {"status": status, "calls": len(trace["calls"]),
-                          "matched_rows": matched, "gaps": gaps}
+        path = directory / f"q{case['id']:02d}.json"
+        case["replay"] = replay_case(reader, report, case, path)
 
 
 if __name__ == "__main__":
